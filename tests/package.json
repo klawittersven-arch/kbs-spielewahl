@@ -1,0 +1,9 @@
+{
+  "name": "kbs-spielewahl-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test logik.test.mjs",
+    "e2e": "node e2e.mjs"
+  }
+}

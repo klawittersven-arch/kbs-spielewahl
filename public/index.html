@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0e1a">
+  <meta name="author" content="Sven Klawitter">
+  <meta name="robots" content="noindex">
+  <title>KBS Spielewahl – Abstimmen</title>
+  <link rel="icon" type="image/png" href="img/kbs-logo.png">
+  <link rel="stylesheet" href="css/handy.css">
+</head>
+<body>
+  <header class="kopf">
+    <img class="logo" src="img/kbs-logo.png" alt="Logo der KBS">
+    <div>
+      <div class="kbs">KBS · SPIELEWAHL</div>
+      <h1>Welches Spiel spielen wir?</h1>
+    </div>
+  </header>
+
+  <!-- Abstimmen -->
+  <main id="wahl" hidden>
+    <p id="stichwahl" class="banner" hidden>⚔️ <b>Stichwahl!</b> Gleichstand – jetzt nur noch zwischen diesen Spielen.</p>
+    <div id="karten" class="karten"></div>
+    <p id="status" class="status" role="status" aria-live="polite">Tippe auf dein Lieblingsspiel.</p>
+  </main>
+
+  <!-- Nach dem Beenden -->
+  <main id="ende" hidden>
+    <div id="spannung" class="spannung" hidden>
+      <div class="trommel" aria-hidden="true">🥁</div>
+      <h2>Trommelwirbel …</h2>
+      <p>Schau auf den Beamer!</p>
+    </div>
+    <div id="ausgang" hidden>
+      <p id="vorspann" class="vorspann">Gewonnen hat</p>
+      <div id="sieger"></div>
+      <p id="deine" class="deine"></p>
+      <ol id="liste" class="liste"></ol>
+      <p class="beamer">Schau auf den Beamer – gleich geht’s los!</p>
+    </div>
+  </main>
+
+  <p id="laden" class="laden">Verbinde …</p>
+  <p id="netz" class="netz" hidden role="alert">Keine Verbindung zum Server – neuer Versuch läuft …</p>
+  <div id="schlaf" class="schlaf" hidden>
+    <p>Die Seite hat eine Weile nichts Neues gehört.</p>
+    <button id="btnWach" type="button">Aktualisieren</button>
+  </div>
+
+  <footer class="credit">© 2026 Sven Klawitter · KBS Spielewahl</footer>
+  <script type="module" src="js/handy.js"></script>
+</body>
+</html>

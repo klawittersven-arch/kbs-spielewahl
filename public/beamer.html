@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Sven Klawitter">
+  <meta name="robots" content="noindex">
+  <title>KBS Spielewahl – Beamer</title>
+  <link rel="icon" type="image/png" href="img/kbs-logo.png">
+  <link rel="stylesheet" href="css/beamer.css">
+</head>
+<body>
+  <!-- Lehrkraft-PIN -->
+  <div id="pinBox" class="overlay" hidden>
+    <form id="pinForm" class="pinkarte" autocomplete="on">
+      <img class="logo" src="img/kbs-logo.png" alt="Logo der KBS">
+      <h1>KBS Spielewahl</h1>
+      <label for="pin" id="pinText">Lehrkraft-PIN</label>
+      <input id="pin" name="password" type="password" autocomplete="current-password" maxlength="40" required>
+      <button type="submit" class="gross">Weiter</button>
+      <p id="pinFehler" class="fehler" role="alert"></p>
+    </form>
+  </div>
+
+  <!-- Abstimmung -->
+  <main id="haupt" hidden>
+    <header class="kopf">
+      <img class="logo" src="img/kbs-logo.png" alt="Logo der KBS">
+      <div class="titel">
+        <div class="kbs">KBS · SPIELEWAHL <span id="stichHinweis" class="stich" hidden>⚔️ STICHWAHL</span></div>
+        <h1>Welches Spiel spielen wir?</h1>
+      </div>
+      <div class="zaehler" aria-live="polite"><b id="gesamt">0</b><span id="gesamtText">Stimmen</span></div>
+    </header>
+
+    <section class="mitte">
+      <div id="spiele" class="spiele"></div>
+      <aside class="qrbox">
+        <div class="scan">Scannen &amp; abstimmen!</div>
+        <div id="qr" class="qr"></div>
+        <div id="url" class="url"></div>
+      </aside>
+    </section>
+
+    <footer class="leiste">
+      <button id="btnBeenden" class="gross" type="button">Abstimmung beenden <small>(Enter)</small></button>
+      <button id="btnVerdeckt" type="button">Zwischenstand verbergen <small>(V)</small></button>
+      <button id="btnNeu" type="button">Neue Abstimmung … <small>(N)</small></button>
+      <button id="btnVoll" type="button">Vollbild <small>(F)</small></button>
+      <span id="netz" class="netz" title="Verbindung zum Server">● verbunden</span>
+    </footer>
+  </main>
+
+  <!-- Ergebnis -->
+  <div id="ergebnis" class="overlay ergebnis" hidden>
+    <canvas id="konfetti" aria-hidden="true"></canvas>
+
+    <div id="trommel" class="trommel" hidden>
+      <div class="drum" aria-hidden="true">🥁</div>
+      <div class="frage">Und gespielt wird …</div>
+    </div>
+
+    <div id="sieg" class="sieg" hidden>
+      <div id="siegVorspann" class="vorspann">GEWONNEN!</div>
+      <div id="siegKarte" class="siegerkarte"></div>
+      <div id="siegZahl" class="siegzahl"></div>
+      <ol id="rest" class="rest"></ol>
+      <div class="knoepfe">
+        <a id="btnStart" class="knopf gross" target="_blank" rel="noopener">▶ Spiel starten</a>
+        <button id="btnWeiter" type="button">Weiter abstimmen</button>
+        <button id="btnNeu2" type="button">Neue Abstimmung …</button>
+      </div>
+    </div>
+
+    <div id="gleich" class="gleich" hidden>
+      <div class="vorspann">GLEICHSTAND!</div>
+      <div id="gleichText" class="siegzahl"></div>
+      <div id="gleichKarten" class="gleichkarten"></div>
+      <div class="knoepfe">
+        <button id="btnStich" class="gross" type="button">⚔️ Stichwahl starten</button>
+        <button id="btnLos" class="gross alt" type="button">🎲 Los entscheiden lassen</button>
+        <button id="btnWeiter2" type="button">Weiter abstimmen</button>
+      </div>
+    </div>
+
+    <div id="leer" class="gleich" hidden>
+      <div class="vorspann">Keine Stimmen</div>
+      <div class="siegzahl">Es hat noch niemand abgestimmt.</div>
+      <div class="knoepfe">
+        <button id="btnWeiter3" class="gross" type="button">Weiter abstimmen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Neue Abstimmung -->
+  <dialog id="dlgNeu">
+    <form method="dialog">
+      <h2>Neue Abstimmung</h2>
+      <p>Welche Spiele stehen zur Wahl?</p>
+      <div id="neuAuswahl" class="auswahl"></div>
+      <p class="hinweis">Alle bisherigen Stimmen werden gelöscht. Die Handys springen automatisch zur neuen Abstimmung.</p>
+      <p id="neuFehler" class="fehler"></p>
+      <div class="knoepfe">
+        <button value="abbrechen" type="submit" formnovalidate>Abbrechen</button>
+        <button id="neuOk" value="ok" type="submit" class="gross">Abstimmung starten</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="credit">© 2026 Sven Klawitter · KBS Spielewahl</footer>
+
+  <script src="vendor/qrcode.min.js"></script>
+  <script type="module" src="js/beamer.js"></script>
+</body>
+</html>
