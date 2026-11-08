@@ -30,13 +30,13 @@
         <div class="kbs">KBS · SPIELEWAHL <span id="stichHinweis" class="stich" hidden>⚔️ STICHWAHL</span></div>
         <h1>Welches Spiel spielen wir?</h1>
       </div>
-      <div class="zaehler" aria-live="polite"><b id="gesamt">0</b><span id="gesamtText">Stimmen</span></div>
+      <div class="zaehler" aria-live="polite"><b id="gesamt">0</b><span id="gesamtText">Stimmen</span><small id="dabei"></small></div>
     </header>
 
     <section class="mitte">
       <div id="spiele" class="spiele"></div>
       <aside class="qrbox">
-        <div class="scan">Scannen &amp; abstimmen!</div>
+        <div id="scan" class="scan">Scannen &amp; abstimmen!</div>
         <div id="qr" class="qr"></div>
         <div id="url" class="url"></div>
       </aside>
@@ -46,6 +46,9 @@
       <button id="btnBeenden" class="gross" type="button">Abstimmung beenden <small>(Enter)</small></button>
       <button id="btnVerdeckt" type="button">Zwischenstand verbergen <small>(V)</small></button>
       <button id="btnNeu" type="button">Neue Abstimmung … <small>(N)</small></button>
+      <button id="btnModus" type="button" title="Vor dem Scannen einstellen: Sollen die SuS einmal ihren Vornamen eingeben (für die Gesamtwertung über alle Spiele)?">👤 Namen &amp; Gesamtwertung: <b id="modusText">aus</b></button>
+      <button id="btnErgebnis" class="nurnamen" type="button">🏅 Ergebnis eintragen <small>(E)</small></button>
+      <button id="btnWertung" class="nurnamen" type="button">🏆 Gesamtwertung <small>(W)</small></button>
       <button id="btnVoll" type="button">Vollbild <small>(F)</small></button>
       <span id="netz" class="netz" title="Verbindung zum Server">● verbunden</span>
     </footer>
@@ -67,6 +70,7 @@
       <ol id="rest" class="rest"></ol>
       <div class="knoepfe">
         <a id="btnStart" class="knopf gross" target="_blank" rel="noopener">▶ Spiel starten</a>
+        <button id="btnErgebnis3" class="nurnamen" type="button">🏅 Ergebnis eintragen</button>
         <button id="btnWeiter" type="button">Weiter abstimmen</button>
         <button id="btnNeu2" type="button">Neue Abstimmung …</button>
       </div>
@@ -91,6 +95,84 @@
       </div>
     </div>
   </div>
+
+  <!-- Gesamtwertung -->
+  <div id="wertung" class="overlay wertung" hidden>
+    <div class="wkopf">
+      <div class="vorspann">🏆 GESAMTWERTUNG</div>
+      <div id="wSub" class="wsub"></div>
+    </div>
+    <div class="wgrid">
+      <div class="wlinks">
+        <ol id="wListe" class="wliste"></ol>
+        <p id="wLeer" class="leerhinweis" hidden>Noch niemand angemeldet – die SuS geben beim Scannen einmal ihren Vornamen ein.</p>
+        <p class="hinweis">Name anklicken = umbenennen oder entfernen</p>
+      </div>
+      <aside class="wverlauf">
+        <h3>Gespielt</h3>
+        <ol id="wVerlauf"></ol>
+        <p id="wVerlaufLeer" class="leerhinweis">Noch keine Ergebnisse. Nach jedem Spiel: 🏅 Ergebnis eintragen.</p>
+      </aside>
+    </div>
+    <div class="knoepfe">
+      <button id="btnFeier" class="gross" type="button">🏆 Siegerehrung</button>
+      <button id="btnErgebnis2" type="button">🏅 Ergebnis eintragen</button>
+      <button id="btnNeu3" type="button">Neue Abstimmung …</button>
+      <button id="btnWZurueck" type="button">Zurück <small>(Esc)</small></button>
+      <button id="btnNeuerTag" class="gefahr" type="button">Neuer Spieletag …</button>
+    </div>
+  </div>
+
+  <!-- Siegerehrung -->
+  <div id="feier" class="overlay feier" hidden>
+    <canvas id="konfetti2" class="konfetti" aria-hidden="true"></canvas>
+    <div class="vorspann">SIEGEREHRUNG</div>
+    <div id="podest" class="podest">
+      <div class="stufe s2" data-platz="2"><div class="pnamen"></div><div class="pwert"></div><div class="block">2</div></div>
+      <div class="stufe s1" data-platz="1"><div class="pnamen"></div><div class="pwert"></div><div class="block">1</div></div>
+      <div class="stufe s3" data-platz="3"><div class="pnamen"></div><div class="pwert"></div><div class="block">3</div></div>
+    </div>
+    <p id="feierLeer" class="siegzahl" hidden>Noch keine Ergebnisse eingetragen.</p>
+    <div class="knoepfe">
+      <button id="btnFeierW" type="button">Zur Gesamtwertung</button>
+      <button id="btnFeierEnde" type="button">Fertig</button>
+    </div>
+  </div>
+
+  <!-- Ergebnis eines Spiels eintragen -->
+  <dialog id="dlgErgebnis" class="breit">
+    <form method="dialog">
+      <h2>🏅 Ergebnis eintragen</h2>
+      <p>Welches Spiel wurde gespielt?</p>
+      <div id="eSpiele" class="espiele"></div>
+      <p>Wer hat gewonnen? Nacheinander antippen: 🥇 → 🥈 → 🥉 (nochmal antippen = zurücknehmen)</p>
+      <div id="ePlaetze" class="eplaetze"></div>
+      <div id="eNamen" class="enamen"></div>
+      <div class="eneu">
+        <input id="eNeuName" maxlength="16" placeholder="Name ohne Handy hinzufügen" autocomplete="off">
+        <button id="eNeuOk" type="button">+ Hinzufügen</button>
+      </div>
+      <p id="eFehler" class="fehler"></p>
+      <div class="knoepfe">
+        <button value="abbrechen" type="submit" formnovalidate>Abbrechen</button>
+        <button id="eOk" value="ok" type="submit" class="gross">Eintragen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Person umbenennen / entfernen -->
+  <dialog id="dlgPerson">
+    <form method="dialog">
+      <h2>Name ändern</h2>
+      <input id="pName" class="feld" maxlength="16" autocomplete="off">
+      <p id="pInfo" class="hinweis"></p>
+      <div class="knoepfe">
+        <button value="entfernen" type="submit" class="gefahr" formnovalidate>Entfernen</button>
+        <button value="abbrechen" type="submit" formnovalidate>Abbrechen</button>
+        <button value="ok" type="submit" class="gross">Speichern</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Neue Abstimmung -->
   <dialog id="dlgNeu">

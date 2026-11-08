@@ -3,7 +3,11 @@
 Die Klasse stimmt mit dem Smartphone ab, welches KBS-Spiel gespielt wird:
 **KBS Jump-’n’-Run!**, **KBS-Kart!**, **KBS Tetris** oder **KBS-Cannonhill**.
 Der Laptop am Beamer zeigt den QR-Code, die Stimmen live und am Ende den Sieger mit Konfetti.
-Es muss nichts installiert werden, und die SuS brauchen weder Anmeldung noch Namen.
+Es muss nichts installiert werden.
+
+Wahlweise (Schalter am Beamer) gibt es eine **Gesamtwertung über mehrere Spiele**: Die SuS geben
+dann einmal ihren Vornamen ein, die Lehrkraft trägt nach jedem Spiel die Plätze 1–3 ein, und am Ende
+gibt es eine **Siegerehrung auf dem Treppchen**. Ohne diesen Schalter brauchen die SuS keinen Namen.
 
 | | Adresse |
 |---|---|
@@ -49,6 +53,31 @@ Der QR-Code bleibt **immer derselbe** (auch für spätere Abstimmungen). Er lieg
 (Lichtlauf über die Spiele, der beim ausgelosten Sieger stehen bleibt).
 **Weiter abstimmen** öffnet eine versehentlich beendete Abstimmung wieder, die Stimmen bleiben erhalten.
 
+## Namen & Gesamtwertung (wahlweise)
+
+Für einen Spieletag mit mehreren Spielen und Runden. **Vor dem Scannen** am Beamer unten
+**„👤 Namen & Gesamtwertung“** auf **an** stellen (Standard: aus). Die Einstellung bleibt gespeichert.
+
+1. **Einmal am Anfang:** Nach dem Scannen gibt jede*r einen Vornamen ein (gleiche Namen werden
+   durchnummeriert: „Mia“, „Mia (2)“). Das Handy merkt sich den Namen, für jede weitere Abstimmung
+   muss niemand etwas neu eingeben. Oben auf dem Handy steht der eigene Stand: Medaillen, Punkte, Platz.
+   Am Beamer steht neben der Stimmenzahl, wie viele dabei sind.
+2. **Nach jedem Spiel:** **🏅 Ergebnis eintragen** (E) – das gerade gewählte Spiel ist vorgewählt.
+   Dann die Namen nacheinander antippen: erst 🥇, dann 🥈, dann 🥉 (nochmal antippen = zurücknehmen;
+   🥈/🥉 dürfen fehlen, z. B. bei einem Finale mit zwei Personen). Wer kein Handy hat, lässt sich im
+   selben Fenster mit Namen hinzufügen.
+3. **🏆 Gesamtwertung** (W): Rangliste (🥇 = 3, 🥈 = 2, 🥉 = 1 Punkt; bei gleicher Punktzahl entscheiden
+   mehr Gold-, dann Silbermedaillen, sonst gleicher Platz) und rechts der Verlauf aller Spiele.
+   Ein falsch eingetragenes Ergebnis mit ✕ löschen. **Name anklicken** = umbenennen oder entfernen.
+4. **🏆 Siegerehrung:** Das Treppchen deckt Platz 3, 2 und 1 nacheinander auf, dann Konfetti.
+   Danach zeigt jedes Handy den eigenen Platz. **Fertig** beendet die Siegerehrung.
+5. **Neuer Spieletag …** löscht alle Namen, Ergebnisse und Stimmen (mit Rückfrage). Das passiert auch
+   automatisch nach 12 Stunden ohne Aktivität. Die Handys schlagen beim nächsten Mal den zuletzt
+   benutzten Namen vor.
+
+Wird der Schalter ausgeschaltet, bleiben Namen und Wertung gespeichert (nur ausgeblendet) und sind
+beim Wiedereinschalten wieder da.
+
 ### Tasten am Beamer
 
 | Taste | Funktion |
@@ -56,6 +85,8 @@ Der QR-Code bleibt **immer derselbe** (auch für spätere Abstimmungen). Er lieg
 | Enter | Abstimmung beenden |
 | V | Zwischenstand verbergen / zeigen |
 | N | Neue Abstimmung (mit Auswahl der Spiele) |
+| E | Ergebnis eines Spiels eintragen (nur mit Gesamtwertung) |
+| W | Gesamtwertung zeigen / schließen (Esc = zurück) |
 | F | Vollbild |
 
 ## Spiele, Texte und Links ändern
@@ -75,18 +106,21 @@ wenn ein Gerät Videos nicht automatisch abspielt (z. B. iPhone im Stromsparmodu
   Handys und Beamer fragen den Stand per normalem HTTPS ab (Handys alle 2,5 s, nach dem Ende
   alle 5 s, nur solange die Seite sichtbar ist; nach 20 Minuten ohne Änderung hören sie auf).
   Das klappt auch hinter strengen Schulfiltern.
-- Gespeichert wird pro Handy nur eine **zufällige Gerätekennung** und das gewählte Spiel – keine Namen,
-  keine Cookies, keine fremden Schriften oder Skripte. Nach **6 Stunden ohne Änderung** werden alle
-  Stimmen automatisch gelöscht, und es beginnt eine neue Abstimmung.
-- Zwischenstände sieht nur der Beamer (mit PIN). Die Handys bekommen das Ergebnis erst nach dem Beenden.
+- Gespeichert wird pro Handy nur eine **zufällige Gerätekennung** und das gewählte Spiel – keine Cookies,
+  keine fremden Schriften oder Skripte. **Nur mit eingeschalteter Gesamtwertung** kommen der Vorname und
+  die eingetragenen Platzierungen dazu. Nach **12 Stunden ohne Änderung** wird alles automatisch gelöscht
+  (neuer Spieletag); „Neuer Spieletag …“ löscht sofort.
+- Zwischenstände und die vollständige Rangliste sieht nur der Beamer (mit PIN). Die Handys bekommen das
+  Abstimmungsergebnis erst nach dem Beenden und von der Wertung nur den eigenen Stand (bei der
+  Siegerehrung zusätzlich die Namen auf dem Treppchen).
 - Eine Stimme pro Gerät: Wer in einem zweiten Browser oder privaten Fenster noch einmal abstimmt,
   zählt doppelt. Die Gesamtzahl am Beamer zeigt, ob das passiert ist.
 
 ### Dateien
 
 ```
-public/index.html        Handy: abstimmen und Ergebnis
-public/beamer.html       Beamer: QR-Code, Live-Balken, Siegerauftritt, Gleichstand
+public/index.html        Handy: (Name,) abstimmen, Ergebnis, eigener Stand, Siegerehrung
+public/beamer.html       Beamer: QR-Code, Live-Balken, Siegerauftritt, Gleichstand, Gesamtwertung, Treppchen
 public/js/spiele.js      ← die Spiele (Namen, Texte, Farben, Clips, Links)
 public/js/handy.js       Handy-Logik
 public/js/beamer.js      Beamer-Logik
@@ -95,7 +129,7 @@ public/css/              Gestaltung
 public/video/            Gameplay-Clips und Standbilder
 public/vendor/           qrcodejs 1.0.0 (MIT-Lizenz)
 worker/index.js          Cloudflare Worker + Durable Object (Speicher, PIN)
-worker/logik.js          Abstimmungsregeln (ohne Cloudflare testbar)
+worker/logik.js          Regeln für Abstimmung, Namen und Gesamtwertung (ohne Cloudflare testbar)
 wrangler.jsonc           Cloudflare-Konfiguration
 qr/qr-spielewahl.png     QR-Code zum Ausdrucken
 tests/                   automatische Tests
@@ -104,14 +138,16 @@ tests/                   automatische Tests
 ### Tests
 
 ```
-cd tests && node --test logik.test.mjs          # Abstimmungsregeln
+cd tests && node --test logik.test.mjs          # Regeln für Abstimmung, Namen und Wertung
 npx wrangler dev                                # im Hauptordner: lokaler Server
 node tests/e2e.mjs http://127.0.0.1:8787 4711   # Browser-Durchlauf: Beamer + 3 Handys (Playwright)
 ```
 
 Der Browser-Durchlauf prüft PIN, Abstimmen und Umentscheiden, Live-Zähler, verdeckten Zwischenstand,
-Siegerauftritt, Gleichstand mit Los, Stichwahl und eine Abstimmung mit nur drei Spielen und legt
-Bildschirmfotos in `tests/ergebnisse/` ab.
+Siegerauftritt, Gleichstand mit Los, Stichwahl, eine Abstimmung mit nur drei Spielen und – mit
+eingeschalteter Gesamtwertung – Namenseingabe, zwei eingetragene Ergebnisse (auch mit einem Namen ohne
+Handy), Umbenennen, Rangliste, Siegerehrung auf Beamer und Handy, neuen Spieletag und das Ausschalten.
+Bildschirmfotos landen in `tests/ergebnisse/`.
 
 ---
 

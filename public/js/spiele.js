@@ -61,3 +61,7 @@ export function spielZuId(id) {
 // So lange (ms) zeigen die Handys nach dem Beenden „Trommelwirbel …“, damit der Beamer
 // das Ergebnis zuerst zeigt
 export const SPANNUNG_MS = 3500;
+
+// So lange (ms) dauert die Siegerehrung am Beamer, bis Platz 1 aufgedeckt ist;
+// erst danach zeigen die Handys den eigenen Platz
+export const FEIER_MS = 6500;

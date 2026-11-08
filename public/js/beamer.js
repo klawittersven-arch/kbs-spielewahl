@@ -1,7 +1,8 @@
 /*
  * Beamer-Seite der Lehrkraft: QR-Code, Live-Balken, Ergebnis mit Siegerauftritt,
- * Gleichstand (Stichwahl oder Los), neue Abstimmung. Alles Wichtige liegt beim Server;
- * die Seite fragt den Stand jede Sekunde ab (mit der Lehrkraft-PIN).
+ * Gleichstand (Stichwahl oder Los), neue Abstimmung – und die Gesamtwertung über alle
+ * Spiele: Ergebnis eintragen, Rangliste mit Verlauf, Siegerehrung auf dem Treppchen.
+ * Alles Wichtige liegt beim Server; die Seite fragt den Stand jede Sekunde ab (mit der Lehrkraft-PIN).
  */
 import { SPIELE, spielZuId } from './spiele.js';
 import { clip, el, nameEl, prozent } from './clip.js';
@@ -105,6 +106,8 @@ $('#pinForm').addEventListener('submit', async e => {
 function anwenden(d) {
   const alt = stand;
   stand = d;
+  modusZeigen(d.mitNamen);
+  zusatzAktualisieren(d);
   if (d.status === 'offen') {
     zeigeHaupt(d);
     return;
@@ -166,6 +169,7 @@ function zeigeHaupt(d) {
   $('#stichHinweis').hidden = !d.stichwahl;
   $('#gesamt').textContent = d.gesamt;
   $('#gesamtText').textContent = d.gesamt === 1 ? 'Stimme' : 'Stimmen';
+  $('#dabei').textContent = d.mitNamen && d.dabei ? `von ${d.dabei} dabei` : '';
   $('#btnBeenden').disabled = d.gesamt === 0;
   document.body.classList.toggle('verdeckt', verdeckt);
   $('#btnVerdeckt').firstChild.textContent = verdeckt ? 'Zwischenstand zeigen ' : 'Zwischenstand verbergen ';
@@ -299,12 +303,291 @@ async function auslosen(d) {
   else anwenden(stand);
 }
 
+/* ---------- Gesamtwertung ---------- */
+
+const MEDAILLEN = ['🥇', '🥈', '🥉'];
+let zusatz = '';          // '' | 'wertung' | 'feier' – liegt über der Abstimmung
+let neuesteNr = 0;        // zuletzt eingetragenes Ergebnis (wird hervorgehoben)
+let feierGezeigt = false;
+let feierLauf = 0;
+
+function namenMap(d) {
+  const m = {};
+  for (const t of d.teilnehmer) m[t.id] = t.name;
+  return m;
+}
+function medaillenText(m) {
+  return m.map((n, i) => MEDAILLEN[i].repeat(Math.min(n, 4)) + (n > 4 ? '×' + n : '')).join('');
+}
+function punkteText(n) {
+  return `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
+}
+
+function modusZeigen(an) {
+  document.body.classList.toggle('mitnamen', !!an);
+  $('#modusText').textContent = an ? 'an' : 'aus';
+  $('#btnModus').classList.toggle('an', !!an);
+  $('#scan').textContent = an ? 'Scannen, Vornamen eingeben & abstimmen!' : 'Scannen & abstimmen!';
+  if (!an && zusatz) setzeZusatz('');
+}
+
+function setzeZusatz(z) {
+  if (z && stand && !stand.mitNamen) z = '';
+  zusatz = z;
+  $('#wertung').hidden = z !== 'wertung';
+  $('#feier').hidden = z !== 'feier';
+  if (z !== 'feier') konfettiStopp('#konfetti2');
+  if (z === 'wertung' && stand) zeigeWertung(stand);
+}
+
+function zusatzAktualisieren(d) {
+  // Seite während einer Siegerehrung neu geladen: Treppchen gleich zeigen
+  if (d.feierUm && !zusatz && !feierGezeigt) { feierGezeigt = true; setzeZusatz('feier'); zeigeFeier(d, false); }
+  // Siegerehrung woanders beendet
+  if (!d.feierUm && zusatz === 'feier') setzeZusatz('wertung');
+  if (zusatz === 'wertung') zeigeWertung(d);
+  if ($('#dlgErgebnis').open) ergebnisNamen(d, false);
+}
+
+function zeigeWertung(d) {
+  const n = d.verlauf.length;
+  $('#wSub').textContent = `${n} ${n === 1 ? 'Spiel' : 'Spiele'} · 🥇 = 3 · 🥈 = 2 · 🥉 = 1 Punkt`;
+
+  const ol = $('#wListe');
+  const key = JSON.stringify(d.teilnehmer.map(t => [t.id, t.name, t.punkte, t.platz, t.aktiv]));
+  if (ol.dataset.key !== key) {
+    ol.dataset.key = key;
+    ol.textContent = '';
+    const anz = d.teilnehmer.length;
+    const spalten = anz <= 10 ? 1 : anz <= 24 ? 2 : 3;
+    ol.style.setProperty('--zeilen', Math.max(5, Math.ceil(anz / spalten)));
+    ol.style.setProperty('--spalten', spalten);
+    for (const t of d.teilnehmer) {
+      const li = el('li', 'wz' + (t.punkte && t.platz <= 3 ? ' top' + t.platz : ''));
+      li.dataset.id = t.id;
+      li.tabIndex = 0;
+      li.title = 'Anklicken: umbenennen oder entfernen';
+      li.append(
+        el('span', 'wplatz', t.punkte ? t.platz + '.' : '–'),
+        el('span', 'wname', t.name),
+        el('span', 'wmed', medaillenText(t.medaillen)),
+        el('span', 'wpunkte', t.punkte ? String(t.punkte) : ''),
+      );
+      ol.append(li);
+    }
+  }
+  $('#wLeer').hidden = d.teilnehmer.length > 0;
+
+  const v = $('#wVerlauf');
+  const vkey = JSON.stringify([d.verlauf, key, neuesteNr]);
+  if (v.dataset.key !== vkey) {
+    v.dataset.key = vkey;
+    v.textContent = '';
+    const namen = namenMap(d);
+    for (const e of d.verlauf.slice().reverse()) {
+      const sp = spielZuId(e.spiel);
+      const li = el('li', e.nr === neuesteNr ? 'neu' : '');
+      li.style.setProperty('--farbe', sp.farbe);
+      const plaetze = el('span', 'vplaetze');
+      e.plaetze.forEach((id, i) => {
+        if (!id && i > 0) return;
+        plaetze.append(el('span', 'vp', `${MEDAILLEN[i]} ${id ? namen[id] || '—' : '—'}`));
+      });
+      const x = el('button', 'x', '✕');
+      x.type = 'button';
+      x.title = 'Dieses Ergebnis löschen';
+      x.dataset.nr = e.nr;
+      li.append(el('span', 'vnr', e.nr + '.'), el('b', 'vspiel', sp.name), plaetze, x);
+      v.append(li);
+    }
+  }
+  $('#wVerlaufLeer').hidden = d.verlauf.length > 0;
+  $('#btnFeier').disabled = !d.podest.length;
+}
+
+$('#wListe').addEventListener('click', e => {
+  const li = e.target.closest('.wz');
+  if (li) personDialog(li.dataset.id);
+});
+$('#wListe').addEventListener('keydown', e => {
+  const li = e.target.closest('.wz');
+  if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); personDialog(li.dataset.id); }
+});
+$('#wVerlauf').addEventListener('click', e => {
+  const x = e.target.closest('.x');
+  if (!x) return;
+  const nr = Number(x.dataset.nr);
+  const eintrag = stand.verlauf.find(v => v.nr === nr);
+  const sp = eintrag && spielZuId(eintrag.spiel);
+  if (confirm(`Ergebnis ${nr} (${sp ? sp.name : ''}) löschen? Die Punkte daraus verfallen.`)) anfrage('ergebnis-loeschen', { nr });
+});
+
+/* ---------- Person umbenennen / entfernen ---------- */
+
+let personId = null;
+function personDialog(id) {
+  const t = stand && stand.teilnehmer.find(x => x.id === id);
+  if (!t) return;
+  personId = id;
+  $('#pName').value = t.name;
+  $('#pInfo').textContent = (t.handy ? 'Mit dem Handy angemeldet' : 'Von der Lehrkraft eingetragen') +
+    (t.punkte ? ` · ${punkteText(t.punkte)} ${medaillenText(t.medaillen)}` : ' · noch keine Punkte');
+  $('#dlgPerson').showModal();
+}
+$('#dlgPerson').querySelector('form').addEventListener('submit', e => {
+  const wert = e.submitter && e.submitter.value;
+  const t = stand.teilnehmer.find(x => x.id === personId);
+  if (wert === 'ok') {
+    const name = $('#pName').value.trim();
+    if (name && t && name !== t.name) anfrage('umbenennen', { id: personId, name });
+  } else if (wert === 'entfernen') {
+    if (!confirm(`${t ? t.name : 'Diese Person'} wirklich entfernen? Stimme und Medaillen werden gelöscht.`)) { e.preventDefault(); return; }
+    anfrage('entfernen', { id: personId });
+  }
+});
+
+/* ---------- Ergebnis eintragen ---------- */
+
+let eSpiel = null;
+let eWahl = [];   // IDs in der Reihenfolge 🥇 🥈 🥉
+
+function ergebnisDialog() {
+  if (!stand || !stand.mitNamen) return;
+  // Vorschlag: das zuletzt gewählte Spiel
+  eSpiel = stand.status === 'beendet' && stand.sieger ? stand.sieger : null;
+  eWahl = [];
+  const box = $('#eSpiele');
+  box.textContent = '';
+  for (const sp of SPIELE) {
+    const b = el('button', 'espiel', sp.name);
+    b.type = 'button';
+    b.dataset.id = sp.id;
+    b.style.setProperty('--farbe', sp.farbe);
+    b.addEventListener('click', () => { eSpiel = sp.id; ergebnisZeichnen(); });
+    box.append(b);
+  }
+  $('#eNeuName').value = '';
+  $('#eFehler').textContent = '';
+  ergebnisNamen(stand, true);
+  $('#dlgErgebnis').showModal();
+}
+
+function ergebnisNamen(d, neu) {
+  const box = $('#eNamen');
+  const key = d.teilnehmer.map(t => t.id + ':' + t.name + ':' + (t.aktiv ? 1 : 0)).join('|');
+  eWahl = eWahl.filter(id => d.teilnehmer.some(t => t.id === id));
+  if (neu || box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.textContent = '';
+    const sortiert = d.teilnehmer.slice().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    if (!sortiert.length) box.append(el('p', 'leerhinweis', 'Noch niemand angemeldet. Namen ohne Handy unten hinzufügen.'));
+    for (const t of sortiert) {
+      const b = el('button', 'echip');
+      b.type = 'button';
+      b.dataset.id = t.id;
+      b.title = t.aktiv ? 'Handy gerade verbunden' : '';
+      b.append(el('span', 'punkt' + (t.aktiv ? ' an' : '')), el('span', 'ename', t.name), el('span', 'emed', ''));
+      b.addEventListener('click', () => {
+        const i = eWahl.indexOf(t.id);
+        if (i >= 0) eWahl.splice(i, 1);
+        else if (eWahl.length < 3) eWahl.push(t.id);
+        ergebnisZeichnen();
+      });
+      box.append(b);
+    }
+  }
+  ergebnisZeichnen();
+}
+
+function ergebnisZeichnen() {
+  for (const b of document.querySelectorAll('.espiel')) b.classList.toggle('an', b.dataset.id === eSpiel);
+  for (const b of document.querySelectorAll('.echip')) {
+    const i = eWahl.indexOf(b.dataset.id);
+    b.classList.toggle('an', i >= 0);
+    b.querySelector('.emed').textContent = i >= 0 ? MEDAILLEN[i] : '';
+  }
+  const namen = namenMap(stand);
+  const p = $('#ePlaetze');
+  p.textContent = '';
+  for (let i = 0; i < 3; i++) {
+    const s = el('div', 'eplatz' + (eWahl[i] ? ' voll' : ''));
+    s.append(el('span', 'emedaille', MEDAILLEN[i]), el('b', '', eWahl[i] ? namen[eWahl[i]] || '?' : '—'));
+    p.append(s);
+  }
+  $('#eOk').disabled = !eSpiel || !eWahl.length;
+}
+
+async function neuerName() {
+  const name = $('#eNeuName').value.trim();
+  if (!name) return;
+  const d = await anfrage('teilnehmer-neu', { name });
+  if (d && d.neuId) {
+    $('#eNeuName').value = '';
+    $('#eFehler').textContent = '';
+    if (eWahl.length < 3) eWahl.push(d.neuId);
+    ergebnisNamen(d, true);
+  } else {
+    $('#eFehler').textContent = 'Der Name konnte nicht hinzugefügt werden (nur Buchstaben, höchstens 16).';
+  }
+}
+$('#eNeuOk').addEventListener('click', neuerName);
+$('#eNeuName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); neuerName(); }
+});
+
+$('#dlgErgebnis').querySelector('form').addEventListener('submit', async e => {
+  if (!e.submitter || e.submitter.value !== 'ok') return;
+  e.preventDefault();   // erst schließen, wenn gespeichert
+  if (!eSpiel || !eWahl.length) { $('#eFehler').textContent = 'Bitte das Spiel und mindestens Platz 1 wählen.'; return; }
+  const letzte = d => (d && d.verlauf.length ? d.verlauf[d.verlauf.length - 1].nr : 0);
+  const vorherNr = letzte(stand);
+  const d = await anfrage('ergebnis', { spiel: eSpiel, plaetze: eWahl });
+  if (!d || letzte(d) === vorherNr) { $('#eFehler').textContent = 'Das hat nicht geklappt – bitte noch einmal.'; return; }
+  neuesteNr = letzte(d);
+  $('#dlgErgebnis').close();
+  setzeZusatz('wertung');
+});
+
+/* ---------- Siegerehrung ---------- */
+
+async function zeigeFeier(d, animiert) {
+  const lauf = ++feierLauf;
+  const p = d.podest;
+  $('#feierLeer').hidden = p.length > 0;
+  $('#podest').hidden = !p.length;
+  for (const st of document.querySelectorAll('.stufe')) {
+    const s = p.find(x => x.platz === Number(st.dataset.platz));
+    st.querySelector('.pnamen').textContent = s ? s.namen.join(' & ') : '';
+    st.querySelector('.pwert').textContent = s ? `${punkteText(s.punkte)} · ${medaillenText(s.medaillen)}` : '';
+    st.classList.toggle('leer', !s);
+    st.classList.toggle('zu', animiert);
+  }
+  if (!animiert) { if (p.length) konfetti('#konfetti2'); return; }
+  // von Platz 3 nach Platz 1 aufdecken (Platz 1 vor FEIER_MS, danach zeigen die Handys den eigenen Platz)
+  let t0 = 0;
+  for (const [platz, t] of [[3, 1200], [2, 3200], [1, 5500]]) {
+    await warte(t - t0);
+    t0 = t;
+    if (lauf !== feierLauf) return;
+    document.querySelector(`.stufe[data-platz="${platz}"]`).classList.remove('zu');
+    if (platz === 1) konfetti('#konfetti2');
+  }
+}
+
+function feierStarten() {
+  if (!stand || !stand.podest.length) return;
+  feierGezeigt = true;
+  setzeZusatz('feier');
+  zeigeFeier(stand, !ruhig);
+  anfrage('feier');
+}
+
 /* ---------- Konfetti ---------- */
 
 let konfettiLauf = 0;
-function konfetti() {
+function konfetti(sel = '#konfetti') {
   if (ruhig) return;
-  const cv = $('#konfetti');
+  const cv = $(sel);
   const ctx = cv.getContext('2d');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = innerWidth * dpr;
@@ -345,9 +628,9 @@ function konfetti() {
   }
   requestAnimationFrame(bild);
 }
-function konfettiStopp() {
+function konfettiStopp(sel = '#konfetti') {
   konfettiLauf++;
-  const cv = $('#konfetti');
+  const cv = $(sel);
   cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
 }
 
@@ -382,6 +665,7 @@ $('#dlgNeu').querySelector('form').addEventListener('submit', e => {
     return;
   }
   anfrage('neu', { optionen });
+  setzeZusatz('');
 });
 
 /* ---------- Knöpfe & Tasten ---------- */
@@ -406,6 +690,22 @@ $('#btnNeu2').addEventListener('click', neuDialog);
 $('#btnVoll').addEventListener('click', vollbild);
 for (const b of ['#btnWeiter', '#btnWeiter2', '#btnWeiter3']) $(b).addEventListener('click', () => anfrage('fortsetzen'));
 $('#btnStich').addEventListener('click', () => anfrage('stichwahl'));
+for (const b of ['#btnErgebnis', '#btnErgebnis2', '#btnErgebnis3']) $(b).addEventListener('click', ergebnisDialog);
+$('#btnWertung').addEventListener('click', () => setzeZusatz('wertung'));
+$('#btnModus').addEventListener('click', () => {
+  if (!stand) return;
+  anfrage('modus', { mitNamen: !stand.mitNamen });
+});
+$('#btnWZurueck').addEventListener('click', () => setzeZusatz(''));
+$('#btnNeu3').addEventListener('click', neuDialog);
+$('#btnFeier').addEventListener('click', feierStarten);
+$('#btnFeierW').addEventListener('click', () => { feierLauf++; setzeZusatz('wertung'); });
+$('#btnFeierEnde').addEventListener('click', () => { feierLauf++; setzeZusatz('wertung'); anfrage('feier-ende'); });
+$('#btnNeuerTag').addEventListener('click', () => {
+  if (!confirm('Neuer Spieletag: Alle Namen, Ergebnisse und Stimmen werden gelöscht. Die Handys geben ihren Namen beim nächsten Mal neu ein.\n\nWirklich alles löschen?')) return;
+  neuesteNr = 0;
+  anfrage('neuer-tag');
+});
 $('#btnLos').addEventListener('click', () => anfrage('losen'));
 
 // Nach Mausklick den Fokus vom Knopf nehmen, damit Enter nicht denselben Knopf noch einmal drückt
@@ -414,19 +714,26 @@ document.addEventListener('click', e => {
   if (b && e.detail > 0 && !b.closest('dialog, form')) b.blur();
 });
 
-// Nach dem Schließen des Dialogs (auch mit Esc) bleibt sonst der Fokus auf einem Häkchen hängen
-$('#dlgNeu').addEventListener('close', () => {
-  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-});
+// Nach dem Schließen eines Dialogs (auch mit Esc) bleibt sonst der Fokus darin hängen
+for (const dlg of document.querySelectorAll('dialog')) {
+  dlg.addEventListener('close', () => {
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  });
+}
 
 document.addEventListener('keydown', e => {
-  if (pinOffen || $('#dlgNeu').open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (pinOffen || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest('textarea, input:not([type="checkbox"])')) return;
   const k = e.key.toLowerCase();
-  if (k === 'enter' && ansicht === 'haupt') { e.preventDefault(); beenden(); }
-  else if (k === 'v') umschaltenVerdeckt();
+  if (k === 'f') { vollbild(); return; }
+  if (zusatz === 'feier') return;
+  if (k === 'escape' && zusatz === 'wertung') setzeZusatz('');
+  else if (k === 'w') setzeZusatz(zusatz === 'wertung' ? '' : 'wertung');
+  else if (k === 'e') { e.preventDefault(); ergebnisDialog(); }
   else if (k === 'n') { e.preventDefault(); neuDialog(); }
-  else if (k === 'f') vollbild();
+  else if (zusatz) return;
+  else if (k === 'enter' && ansicht === 'haupt') { e.preventDefault(); beenden(); }
+  else if (k === 'v') umschaltenVerdeckt();
 });
 
 /* ---------- QR-Code & Start ---------- */

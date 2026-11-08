@@ -4,9 +4,12 @@
  * Handys und Beamer fragen den Stand regelmäßig per normalem HTTPS ab (klappt auch hinter Schulfiltern).
  *
  *   GET  /api/stand?geraet=<id>              Handy: aktueller Stand (ohne Zwischenstände)
+ *   POST /api/name    {geraet, name}          Handy: mit Vornamen anmelden oder Namen ändern
  *   POST /api/stimme  {geraet, runde, wahl}   Handy: Stimme abgeben oder ändern
- *   POST /api/lehrer  {pin, aktion, optionen} Beamer: Stand mit Zwischenständen; Aktionen:
- *                                             beenden | fortsetzen | neu | stichwahl | losen
+ *   POST /api/lehrer  {pin, aktion, …}        Beamer: alles inkl. Zwischenstände und Wertung; Aktionen:
+ *        beenden | fortsetzen | neu | stichwahl | losen            (Abstimmung)
+ *        ergebnis | ergebnis-loeschen | feier | feier-ende          (Gesamtwertung)
+ *        teilnehmer-neu | umbenennen | entfernen | neuer-tag         (Namen)
  */
 import { DurableObject } from 'cloudflare:workers';
 import * as L from './logik.js';
@@ -14,6 +17,7 @@ import * as L from './logik.js';
 const OBJEKT_NAME = 'kbs-spielewahl';
 const PIN_VERSUCHE = 5;          // falsche PIN-Eingaben, bevor für eine Minute gesperrt wird
 const MAX_BODY = 2000;           // Bytes
+const AKTIV_MS = 15000;          // so lange gilt ein Handy nach der letzten Abfrage als „gerade dabei“
 
 function json(daten, status = 200) {
   return new Response(JSON.stringify(daten), {
@@ -47,6 +51,7 @@ export class Abstimmung extends DurableObject {
     this.pinHash = null;
     this.pinFehler = 0;
     this.pinSperreBis = 0;
+    this.zuletzt = new Map();   // Gerät → Zeitpunkt der letzten Abfrage (nur im Speicher)
     ctx.blockConcurrencyWhile(async () => {
       this.z = L.zustandErgaenzen(await ctx.storage.get('zustand'), Date.now());
       this.pinHash = (await ctx.storage.get('pin')) || null;
@@ -69,7 +74,17 @@ export class Abstimmung extends DurableObject {
     if (L.auffrischen(this.z, jetzt)) await this.speichern();
 
     if (url.pathname === '/api/stand' && request.method === 'GET') {
-      return json(L.handyAnsicht(this.z, url.searchParams.get('geraet'), jetzt));
+      const g = url.searchParams.get('geraet');
+      this.gesehen(g, jetzt);
+      return json(L.handyAnsicht(this.z, g, jetzt));
+    }
+
+    if (url.pathname === '/api/name' && request.method === 'POST') {
+      const d = await body(request);
+      if (!d) return json({ fehler: 'ungueltig' }, 400);
+      const r = L.anmelden(this.z, d.geraet, d.name, jetzt);
+      if (r.id) { this.gesehen(d.geraet, jetzt); await this.speichern(); }
+      return json({ ok: !!r.id, fehler: r.fehler || null, stand: L.handyAnsicht(this.z, d.geraet, jetzt) }, r.id ? 200 : 400);
     }
 
     if (url.pathname === '/api/stimme' && request.method === 'POST') {
@@ -77,6 +92,7 @@ export class Abstimmung extends DurableObject {
       if (!d) return json({ fehler: 'ungueltig' }, 400);
       const r = L.abstimmen(this.z, d.geraet, d.wahl, d.runde, jetzt);
       if (r === 'ok') await this.speichern();
+      this.gesehen(d.geraet, jetzt);
       return json({ ok: r === 'ok', fehler: r === 'ok' ? null : r, stand: L.handyAnsicht(this.z, d.geraet, jetzt) },
         r === 'ok' ? 200 : r === 'geraet' || r === 'wahl' ? 400 : 409);
     }
@@ -86,11 +102,27 @@ export class Abstimmung extends DurableObject {
       if (!d) return json({ fehler: 'ungueltig' }, 400);
       const p = await this.pinPruefen(d.pin);
       if (p !== 'ok') return json({ fehler: p, eingerichtet: this.pinEingerichtet() }, p === 'gesperrt' ? 429 : 401);
-      if (d.aktion && L.lehrerAktion(this.z, d.aktion, d, zufall, jetzt)) await this.speichern();
-      return json(L.lehrerAnsicht(this.z));
+      const r = d.aktion ? L.lehrerAktion(this.z, d.aktion, d, zufall, jetzt) : false;
+      if (r) await this.speichern();
+      const antwort = L.lehrerAnsicht(this.z, this.aktiv(jetzt));
+      if (typeof r === 'string') antwort.neuId = r;
+      return json(antwort);
     }
 
     return json({ fehler: 'nicht gefunden' }, 404);
+  }
+
+  gesehen(geraet, jetzt) {
+    if (L.geraetGueltig(geraet) && (this.zuletzt.has(geraet) || this.zuletzt.size < 1000)) this.zuletzt.set(geraet, jetzt);
+  }
+
+  aktiv(jetzt) {
+    const s = new Set();
+    for (const [g, t] of this.zuletzt) {
+      if (jetzt - t < AKTIV_MS) s.add(g);
+      else this.zuletzt.delete(g);
+    }
+    return s;
   }
 
   pinEingerichtet() {

@@ -1,6 +1,8 @@
 /*
- * Handy-Seite: Spiel antippen = abstimmen. Die Stimme lässt sich ändern, bis die Lehrkraft
- * die Abstimmung beendet. Danach zeigt das Handy das Ergebnis.
+ * Handy-Seite: Einmal am Anfang den Vornamen eingeben, dann Spiel antippen = abstimmen.
+ * Die Stimme lässt sich ändern, bis die Lehrkraft die Abstimmung beendet. Danach zeigt das
+ * Handy das Ergebnis. Oben steht der eigene Stand in der Gesamtwertung; bei der Siegerehrung
+ * zeigt das Handy den eigenen Platz.
  * Der Stand wird regelmäßig abgefragt (nur solange die Seite sichtbar ist).
  */
 import { SPIELE, spielZuId } from './spiele.js';
@@ -23,6 +25,10 @@ let standSchluessel = '';
 let letzteAenderung = Date.now();
 let eingeschlafen = false;
 let fehlerSeit = 0;
+let nameAendern = false;     // „Name ändern“ angetippt
+let anmeldenSichtbar = false;
+const NAME_KEY = 'kbs-spielewahl-name';
+const MEDAILLEN = ['🥇', '🥈', '🥉'];
 
 function zufallsId() {
   const a = new Uint8Array(16);
@@ -67,6 +73,7 @@ function planen() {
   }
   let ms = stand && stand.status === 'offen' ? ABFRAGE_OFFEN : ABFRAGE_SONST;
   if (stand && stand.spannungNoch > 0) ms = Math.min(ms, stand.spannungNoch + 150);
+  if (stand && stand.feier && stand.feier.noch > 0) ms = Math.min(ms, stand.feier.noch + 150);
   timer = setTimeout(laden, ms);
 }
 
@@ -100,7 +107,8 @@ async function abstimmen(id) {
     if (!d.ok) {
       gewaehlt = stand ? stand.meine : null;
       zeichneAuswahl();
-      if (d.fehler === 'runde') meldung('Es gibt eine neue Abstimmung – bitte tippe noch einmal.', 'warn');
+      if (d.fehler === 'name') meldung('Bitte zuerst deinen Namen eingeben.', 'warn');
+      else if (d.fehler === 'runde') meldung('Es gibt eine neue Abstimmung – bitte tippe noch einmal.', 'warn');
       else if (d.fehler === 'beendet') meldung('Die Abstimmung ist schon beendet.', 'warn');
       else if (d.fehler === 'voll') meldung('Es haben schon zu viele abgestimmt.', 'warn');
       else meldung('Das hat nicht geklappt – bitte noch einmal tippen.', 'warn');
@@ -118,24 +126,128 @@ async function abstimmen(id) {
 
 /* ---------- Darstellung ---------- */
 
+function zeige(id) {
+  for (const s of ['anmelden', 'feier', 'wahl', 'ende']) $('#' + s).hidden = s !== id;
+}
+
 function anwenden(d) {
   if (!d || typeof d !== 'object') return;
-  const schluessel = JSON.stringify([d.runde, d.status, d.meine, d.ergebnis, d.spannungNoch > 0]);
+  const schluessel = JSON.stringify([d.runde, d.status, d.meine, d.ergebnis, d.spannungNoch > 0, d.ich, d.feier && d.feier.noch > 0]);
   if (schluessel !== standSchluessel) { standSchluessel = schluessel; letzteAenderung = Date.now(); }
   const neueRunde = !stand || stand.runde !== d.runde;
   stand = d;
   if (neueRunde || !sendet) gewaehlt = d.meine;
+  if (!d.mitNamen) nameAendern = false;
+  zeigeIch(d.ich);
 
-  if (d.status === 'offen') {
-    $('#ende').hidden = true;
-    $('#wahl').hidden = false;
+  if (d.mitNamen && (!d.ich || nameAendern)) {
+    zeigeAnmelden(d.ich);
+  } else if (d.feier) {
+    anmeldenSichtbar = false;
+    zeige('feier');
+    zeigeFeier(d);
+  } else if (d.status === 'offen') {
+    anmeldenSichtbar = false;
+    zeige('wahl');
     $('#stichwahl').hidden = !d.stichwahl;
     baueKarten(d.optionen);
     zeichneAuswahl();
   } else {
-    $('#wahl').hidden = true;
-    $('#ende').hidden = false;
+    anmeldenSichtbar = false;
+    zeige('ende');
     zeigeEnde(d);
+  }
+}
+
+/* ---------- Name ---------- */
+
+function zeigeAnmelden(ich) {
+  zeige('anmelden');
+  if (anmeldenSichtbar) return;   // nicht in die laufende Eingabe hineinschreiben
+  anmeldenSichtbar = true;
+  let gespeichert = '';
+  try { gespeichert = localStorage.getItem(NAME_KEY) || ''; } catch (e) { /* egal */ }
+  $('#name').value = ich ? ich.name.replace(/ \(\d+\)$/, '') : gespeichert;
+  $('#btnNameZurueck').hidden = !ich;
+  $('#btnMitmachen').textContent = ich ? 'Speichern' : 'Mitmachen';
+  $('#nameMsg').textContent = '';
+  if (!$('#name').value) $('#name').focus();
+}
+
+function zeigeIch(ich) {
+  $('#ich').hidden = !ich || nameAendern;
+  if (!ich) return;
+  $('#ichName').textContent = ich.name;
+  const m = ich.medaillen.map((n, i) => MEDAILLEN[i].repeat(Math.min(n, 5)) + (n > 5 ? '×' + n : '')).join('');
+  $('#ichWertung').textContent = ich.punkte
+    ? `${m} · ${ich.punkte} ${ich.punkte === 1 ? 'Punkt' : 'Punkte'} · Platz ${ich.platz}`
+    : '';
+}
+
+$('#nameForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('#name').value.trim();
+  if (!name) { $('#nameMsg').textContent = 'Bitte gib deinen Vornamen ein.'; return; }
+  const knopf = $('#btnMitmachen');
+  knopf.disabled = true;
+  try {
+    const r = await fetch('/api/name', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ geraet, name }),
+      cache: 'no-store',
+    });
+    const d = await r.json();
+    netz(true);
+    if (d.ok) {
+      try { localStorage.setItem(NAME_KEY, name); } catch (err) { /* egal */ }
+      nameAendern = false;
+      anmeldenSichtbar = false;
+      anwenden(d.stand);
+    } else {
+      $('#nameMsg').textContent = d.fehler === 'voll'
+        ? 'Es sind schon zu viele dabei.'
+        : 'Bitte nur Buchstaben verwenden (höchstens 16).';
+    }
+  } catch (err) {
+    netz(false);
+    $('#nameMsg').textContent = 'Keine Verbindung – bitte noch einmal versuchen.';
+  }
+  knopf.disabled = false;
+  planen();
+});
+
+$('#btnName').addEventListener('click', () => {
+  nameAendern = true;
+  anmeldenSichtbar = false;
+  if (stand) anwenden(stand);
+});
+$('#btnNameZurueck').addEventListener('click', () => {
+  nameAendern = false;
+  anmeldenSichtbar = false;
+  if (stand) anwenden(stand);
+});
+
+/* ---------- Siegerehrung ---------- */
+
+function zeigeFeier(d) {
+  const f = d.feier;
+  const spannung = f.noch > 0;
+  $('#feierSpannung').hidden = !spannung;
+  $('#feierErgebnis').hidden = spannung;
+  if (spannung) return;
+  const ich = d.ich;
+  $('#feierIch').textContent = !ich.punkte
+    ? 'Glückwunsch an alle auf dem Treppchen! 👏'
+    : ich.platz <= 3
+      ? `${MEDAILLEN[ich.platz - 1]} Du bist auf Platz ${ich.platz} – mit ${ich.punkte} ${ich.punkte === 1 ? 'Punkt' : 'Punkten'}!`
+      : `Du bist auf Platz ${ich.platz} von ${ich.von} – mit ${ich.punkte} ${ich.punkte === 1 ? 'Punkt' : 'Punkten'}.`;
+  const ol = $('#feierPodest');
+  ol.textContent = '';
+  for (const s of f.podest) {
+    const li = el('li');
+    li.append(el('span', 'pmedaille', MEDAILLEN[s.platz - 1]), el('b', '', s.namen.join(', ')), el('span', 'ppunkte', `${s.punkte} P.`));
+    ol.append(li);
   }
 }
 

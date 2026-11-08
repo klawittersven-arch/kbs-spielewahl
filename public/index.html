@@ -19,6 +19,38 @@
     </div>
   </header>
 
+  <!-- Eigener Stand in der Gesamtwertung -->
+  <div id="ich" class="ich" hidden>
+    <span class="ichname">👤 <b id="ichName"></b></span>
+    <span id="ichWertung" class="ichwertung"></span>
+    <button id="btnName" class="link" type="button">Name ändern</button>
+  </div>
+
+  <!-- Einmal am Anfang: Vorname -->
+  <main id="anmelden" hidden>
+    <form id="nameForm" class="namebox" autocomplete="off">
+      <label for="name">Wie heißt du?</label>
+      <input id="name" maxlength="16" autocapitalize="words" autocomplete="given-name" enterkeyhint="go" placeholder="Vorname, z. B. Mia">
+      <button id="btnMitmachen" type="submit">Mitmachen</button>
+      <button id="btnNameZurueck" class="link" type="button" hidden>Abbrechen</button>
+      <p class="klein">Dein Name erscheint in der Gesamtwertung am Beamer. Der Vorname reicht.</p>
+      <p id="nameMsg" class="msg" role="alert"></p>
+    </form>
+  </main>
+
+  <!-- Siegerehrung -->
+  <main id="feier" hidden>
+    <div id="feierSpannung" class="spannung">
+      <div class="trommel" aria-hidden="true">🏆</div>
+      <h2>Siegerehrung!</h2>
+      <p>Schau auf den Beamer!</p>
+    </div>
+    <div id="feierErgebnis" hidden>
+      <p id="feierIch" class="feierich"></p>
+      <ol id="feierPodest" class="podestliste"></ol>
+    </div>
+  </main>
+
   <!-- Abstimmen -->
   <main id="wahl" hidden>
     <p id="stichwahl" class="banner" hidden>⚔️ <b>Stichwahl!</b> Gleichstand – jetzt nur noch zwischen diesen Spielen.</p>
