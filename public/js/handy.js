@@ -107,8 +107,8 @@ async function abstimmen(id) {
     if (!d.ok) {
       gewaehlt = stand ? stand.meine : null;
       zeichneAuswahl();
-      if (d.fehler === 'name') meldung('Bitte zuerst deinen Namen eingeben.', 'warn');
-      else if (d.fehler === 'runde') meldung('Es gibt eine neue Abstimmung – bitte tippe noch einmal.', 'warn');
+      if (d.fehler === 'name') meldung('Bitte zuerst Ihren Namen eingeben.', 'warn');
+      else if (d.fehler === 'runde') meldung('Es gibt eine neue Abstimmung – bitte tippen Sie noch einmal.', 'warn');
       else if (d.fehler === 'beendet') meldung('Die Abstimmung ist schon beendet.', 'warn');
       else if (d.fehler === 'voll') meldung('Es haben schon zu viele abgestimmt.', 'warn');
       else meldung('Das hat nicht geklappt – bitte noch einmal tippen.', 'warn');
@@ -191,7 +191,7 @@ function nameFrage(name) {
   const box = document.createElement('div');
   box.id = 'nameFrage'; box.className = 'namensfrage';
   const p = document.createElement('p');
-  p.textContent = `„${name}“ ist schon dabei. Bist du das – zum Beispiel auf einem anderen Handy oder in einem anderen Browser?`;
+  p.textContent = `„${name}“ ist schon dabei. Sind Sie das – zum Beispiel auf einem anderen Handy oder in einem anderen Browser?`;
   const ja = document.createElement('button'); ja.type = 'button'; ja.id = 'btnIchBins'; ja.textContent = 'Ja, das bin ich';
   const nein = document.createElement('button'); nein.type = 'button'; nein.id = 'btnAndere'; nein.className = 'zweit'; nein.textContent = 'Nein, ich bin jemand anderes';
   box.append(p, ja, nein);
@@ -199,7 +199,7 @@ function nameFrage(name) {
   ja.onclick = () => { box.remove(); nameSenden(true); };
   nein.onclick = () => {
     box.remove();
-    $('#nameMsg').textContent = 'Dann schreib bitte noch den ersten Buchstaben deines Nachnamens dazu, z. B. „Mia K.“.';
+    $('#nameMsg').textContent = 'Dann schreiben Sie bitte noch den ersten Buchstaben Ihres Nachnamens dazu, z. B. „Mia K.“.';
     $('#name').focus();
   };
 }
@@ -208,7 +208,7 @@ $('#nameForm').addEventListener('submit', e => { e.preventDefault(); nameSenden(
 
 async function nameSenden(bestaetigt) {
   const name = $('#name').value.trim();
-  if (!name) { $('#nameMsg').textContent = 'Bitte gib deinen Vornamen ein.'; return; }
+  if (!name) { $('#nameMsg').textContent = 'Bitte geben Sie Ihren Vornamen ein.'; return; }
   const alt = $('#nameFrage'); if (alt) alt.remove();
   const knopf = $('#btnMitmachen');
   knopf.disabled = true;
@@ -263,8 +263,8 @@ function zeigeFeier(d) {
   $('#feierIch').textContent = !ich.punkte
     ? 'Glückwunsch an alle auf dem Treppchen! 👏'
     : ich.platz <= 3
-      ? `${MEDAILLEN[ich.platz - 1]} Du bist auf Platz ${ich.platz} – mit ${ich.punkte} ${ich.punkte === 1 ? 'Punkt' : 'Punkten'}!`
-      : `Du bist auf Platz ${ich.platz} von ${ich.von} – mit ${ich.punkte} ${ich.punkte === 1 ? 'Punkt' : 'Punkten'}.`;
+      ? `${MEDAILLEN[ich.platz - 1]} Sie sind auf Platz ${ich.platz} – mit ${ich.punkte} ${ich.punkte === 1 ? 'Punkt' : 'Punkten'}!`
+      : `Sie sind auf Platz ${ich.platz} von ${ich.von} – mit ${ich.punkte} ${ich.punkte === 1 ? 'Punkt' : 'Punkten'}.`;
   const ol = $('#feierPodest');
   ol.textContent = '';
   for (const s of f.podest) {
@@ -305,9 +305,9 @@ function zeichneAuswahl() {
     b.setAttribute('aria-pressed', an ? 'true' : 'false');
   }
   const sp = spielZuId(gewaehlt);
-  if (!sp) meldung('Tippe auf dein Lieblingsspiel.');
-  else if (sendet) meldung(`Sende deine Stimme für ${sp.name} …`);
-  else meldung(`✓ Deine Stimme ist angekommen: ${sp.name}\nDu kannst noch wechseln, bis die Abstimmung endet.`, 'ok');
+  if (!sp) meldung('Tippen Sie auf Ihr Lieblingsspiel.');
+  else if (sendet) meldung(`Ihre Stimme für ${sp.name} wird gesendet …`);
+  else meldung(`✓ Ihre Stimme ist angekommen: ${sp.name}\nSie können noch wechseln, bis die Abstimmung endet.`, 'ok');
 }
 
 function meldung(text, art) {
@@ -338,8 +338,8 @@ function zeigeEnde(d) {
     c.append(clip(sieger));
     k.append(c, nameEl(sieger.name), el('div', 'pokal', '🏆'));
     box.append(k);
-    if (d.meine === sieger.id) deine.textContent = '🎉 Deine Wahl hat gewonnen!';
-    else if (d.meine) deine.textContent = `Du hattest ${spielZuId(d.meine).name} gewählt. Vielleicht beim nächsten Mal!`;
+    if (d.meine === sieger.id) deine.textContent = '🎉 Ihre Wahl hat gewonnen!';
+    else if (d.meine) deine.textContent = `Sie hatten ${spielZuId(d.meine).name} gewählt. Vielleicht beim nächsten Mal!`;
   } else if (e.gleichstand) {
     $('#vorspann').textContent = 'Gleichstand!';
     const namen = e.gleichstand.map(id => spielZuId(id).name);

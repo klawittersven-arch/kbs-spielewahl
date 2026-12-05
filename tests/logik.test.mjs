@@ -191,7 +191,7 @@ test('Neuer Spieletag: von Hand oder automatisch nach 12 Stunden; Zustand wird r
   assert.deepEqual(r.verlauf.map(e => e.plaetze), [['t4', null, null]]);
 });
 
-test('Namen: gleicher Name → „Bist du das?“, „Ja“ übernimmt den Eintrag', () => {
+test('Namen: gleicher Name → „Sind Sie das?“, „Ja“ übernimmt den Eintrag', () => {
   const z = L.neuerZustand(0);
   const a = L.anmelden(z, G[0], 'Mia', 1, { frage: true }).id;
   assert.deepEqual(L.anmelden(z, G[1], 'mia', 2, { frage: true }), { fehler: 'name-gleich', name: 'Mia' });

@@ -99,8 +99,8 @@ assert.equal(await beamer.getAttribute('#btnStart', 'href'), 'https://kbs-kart.k
 await beamer.waitForTimeout(1200);
 await beamer.screenshot({ path: OUT + 'b-03-sieger.png' });
 await handys[0].waitForSelector('#ausgang:not([hidden])', { timeout: 8000 });
-assert.match(await handys[0].textContent('#deine'), /Deine Wahl hat gewonnen/);
-assert.match(await handys[1].textContent('#deine'), /Du hattest KBS Tetris gewählt/);
+assert.match(await handys[0].textContent('#deine'), /Ihre Wahl hat gewonnen/);
+assert.match(await handys[1].textContent('#deine'), /Sie hatten KBS Tetris gewählt/);
 await handys[0].waitForTimeout(600);
 await handys[0].screenshot({ path: OUT + 'h-04-ergebnis.png' });
 
