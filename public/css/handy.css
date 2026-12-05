@@ -169,3 +169,8 @@ h1 {
   padding: 12px 22px; background: linear-gradient(90deg, #2b6fff, #7b4dff); min-height: 48px;
 }
 .credit { text-align: center; color: #56607e; font-size: 12px; margin: 26px 0 4px; }
+/* Gleicher Name schon dabei: „Bist du das?“ */
+.namensfrage { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel); }
+.namensfrage p { margin: 0; font-size: 17px; }
+.namensfrage button { font: inherit; font-size: 18px; font-weight: 800; color: #fff; border: none; border-radius: 12px; padding: 12px; background: linear-gradient(90deg, #2b6fff, #7b4dff); }
+.namensfrage button.zweit { background: none; border: 2px solid var(--line); color: var(--text); font-weight: 600; }

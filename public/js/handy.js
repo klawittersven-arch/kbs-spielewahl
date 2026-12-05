@@ -184,17 +184,39 @@ function zeigeIch(ich) {
     : '';
 }
 
-$('#nameForm').addEventListener('submit', async e => {
-  e.preventDefault();
+// Den Namen gibt es schon: dieselbe Person (anderes Handy, anderer Browser) – oder jemand anderes?
+function nameFrage(name) {
+  const alt = $('#nameFrage'); if (alt) alt.remove();
+  $('#nameMsg').textContent = '';
+  const box = document.createElement('div');
+  box.id = 'nameFrage'; box.className = 'namensfrage';
+  const p = document.createElement('p');
+  p.textContent = `„${name}“ ist schon dabei. Bist du das – zum Beispiel auf einem anderen Handy oder in einem anderen Browser?`;
+  const ja = document.createElement('button'); ja.type = 'button'; ja.id = 'btnIchBins'; ja.textContent = 'Ja, das bin ich';
+  const nein = document.createElement('button'); nein.type = 'button'; nein.id = 'btnAndere'; nein.className = 'zweit'; nein.textContent = 'Nein, ich bin jemand anderes';
+  box.append(p, ja, nein);
+  $('#btnMitmachen').before(box);
+  ja.onclick = () => { box.remove(); nameSenden(true); };
+  nein.onclick = () => {
+    box.remove();
+    $('#nameMsg').textContent = 'Dann schreib bitte noch den ersten Buchstaben deines Nachnamens dazu, z. B. „Mia K.“.';
+    $('#name').focus();
+  };
+}
+
+$('#nameForm').addEventListener('submit', e => { e.preventDefault(); nameSenden(false); });
+
+async function nameSenden(bestaetigt) {
   const name = $('#name').value.trim();
   if (!name) { $('#nameMsg').textContent = 'Bitte gib deinen Vornamen ein.'; return; }
+  const alt = $('#nameFrage'); if (alt) alt.remove();
   const knopf = $('#btnMitmachen');
   knopf.disabled = true;
   try {
     const r = await fetch('/api/name', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ geraet, name }),
+      body: JSON.stringify({ geraet, name, frage: true, bestaetigt }),
       cache: 'no-store',
     });
     const d = await r.json();
@@ -205,7 +227,8 @@ $('#nameForm').addEventListener('submit', async e => {
       anmeldenSichtbar = false;
       anwenden(d.stand);
     } else {
-      $('#nameMsg').textContent = d.fehler === 'voll'
+      if (d.fehler === 'name-gleich') nameFrage(d.name || name);
+      else $('#nameMsg').textContent = d.fehler === 'voll'
         ? 'Es sind schon zu viele dabei.'
         : 'Bitte nur Buchstaben verwenden (höchstens 16).';
     }
@@ -215,7 +238,7 @@ $('#nameForm').addEventListener('submit', async e => {
   }
   knopf.disabled = false;
   planen();
-});
+}
 
 $('#btnName').addEventListener('click', () => {
   nameAendern = true;

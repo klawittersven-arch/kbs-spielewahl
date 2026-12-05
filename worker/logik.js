@@ -242,12 +242,24 @@ export function teilnehmerZuGeraet(z, geraet) {
   return null;
 }
 
-// Handy meldet sich mit Namen an (oder ändert ihn). Liefert die Teilnehmer-ID oder einen Fehler
-export function anmelden(z, geraet, roh, jetzt) {
+// Handy meldet sich mit Namen an (oder ändert ihn). Liefert die Teilnehmer-ID oder einen Fehler.
+// opt.frage (neue Handy-Seite): Gibt es den Namen schon, kommt { fehler: 'name-gleich', name } zurück –
+// das Handy fragt „Bist du das?“. opt.bestaetigt („Ja, das bin ich“): dieses Handy übernimmt den Eintrag.
+export function anmelden(z, geraet, roh, jetzt, opt = {}) {
   if (!geraetGueltig(geraet)) return { fehler: 'geraet' };
   const name = nameSaeubern(roh);
   if (!name) return { fehler: 'name' };
   let id = teilnehmerZuGeraet(z, geraet);
+  if (!id && opt.frage) {
+    const klein = name.toLowerCase();
+    const gleich = Object.keys(z.teilnehmer).find(x => z.teilnehmer[x].name.toLowerCase() === klein);
+    if (gleich && !opt.bestaetigt) return { fehler: 'name-gleich', name: z.teilnehmer[gleich].name };
+    if (gleich) {
+      z.teilnehmer[gleich].geraet = geraet;
+      z.geaendert = jetzt;
+      return { id: gleich, uebernommen: true };
+    }
+  }
   if (id) {
     const t = z.teilnehmer[id];
     const basis = t.name.replace(/ \(\d+\)$/, '');

@@ -4,7 +4,8 @@
  * Handys und Beamer fragen den Stand regelmäßig per normalem HTTPS ab (klappt auch hinter Schulfiltern).
  *
  *   GET  /api/stand?geraet=<id>              Handy: aktueller Stand (ohne Zwischenstände)
- *   POST /api/name    {geraet, name}          Handy: mit Vornamen anmelden oder Namen ändern
+ *   POST /api/name    {geraet, name, frage?, bestaetigt?}  Handy: mit Vornamen anmelden oder Namen ändern
+ *                     (frage: gleicher Name → 409 name-gleich; bestaetigt: „Ja, das bin ich“ → Eintrag übernehmen)
  *   POST /api/stimme  {geraet, runde, wahl}   Handy: Stimme abgeben oder ändern
  *   POST /api/lehrer  {pin, aktion, …}        Beamer: alles inkl. Zwischenstände und Wertung; Aktionen:
  *        beenden | fortsetzen | neu | stichwahl | losen            (Abstimmung)
@@ -82,9 +83,9 @@ export class Abstimmung extends DurableObject {
     if (url.pathname === '/api/name' && request.method === 'POST') {
       const d = await body(request);
       if (!d) return json({ fehler: 'ungueltig' }, 400);
-      const r = L.anmelden(this.z, d.geraet, d.name, jetzt);
+      const r = L.anmelden(this.z, d.geraet, d.name, jetzt, { frage: d.frage === true, bestaetigt: d.bestaetigt === true });
       if (r.id) { this.gesehen(d.geraet, jetzt); await this.speichern(); }
-      return json({ ok: !!r.id, fehler: r.fehler || null, stand: L.handyAnsicht(this.z, d.geraet, jetzt) }, r.id ? 200 : 400);
+      return json({ ok: !!r.id, fehler: r.fehler || null, name: r.name || null, stand: L.handyAnsicht(this.z, d.geraet, jetzt) }, r.id ? 200 : r.fehler === 'name-gleich' ? 409 : 400);
     }
 
     if (url.pathname === '/api/stimme' && request.method === 'POST') {

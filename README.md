@@ -6,7 +6,7 @@ Der Laptop am Beamer zeigt den QR-Code, die Stimmen live und am Ende den Sieger 
 Es muss nichts installiert werden.
 
 Wahlweise (Schalter am Beamer) gibt es eine **Gesamtwertung über mehrere Spiele**: Die SuS geben
-dann einmal ihren Vornamen ein, die Lehrkraft trägt nach jedem Spiel die Plätze 1–3 ein, und am Ende
+dann einmal ihren Vornamen ein (gibt es ihn schon, fragt das Handy „Bist du das?“: **Ja** übernimmt den Eintrag, **Nein** bittet um den Anfangsbuchstaben des Nachnamens), die Lehrkraft trägt nach jedem Spiel die Plätze 1–3 ein, und am Ende
 gibt es eine **Siegerehrung auf dem Treppchen**. Ohne diesen Schalter brauchen die SuS keinen Namen.
 
 | | Adresse |
